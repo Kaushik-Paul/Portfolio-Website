@@ -316,11 +316,11 @@
 .chat-widget__messages {
     overflow-y: auto;
     overscroll-behavior: contain;
+    overflow-anchor: none;
     padding: 1rem;
     background:
         radial-gradient(90% 45% at 100% 0%, var(--chat-tint), transparent 70%),
         var(--chat-canvas);
-    scroll-behavior: smooth;
     touch-action: pan-y;
     scrollbar-width: thin;
     scrollbar-color: var(--chat-border-strong) transparent;

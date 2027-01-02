@@ -140,6 +140,13 @@
         return Math.min(Math.max(value, min), max);
     }
 
+    function renderMessageContent(contentEl, role, content) {
+        contentEl.innerHTML = role === 'assistant'
+            ? formatMarkdownContent(content)
+            : formatContent(content);
+        setExternalLinkBehavior(contentEl);
+    }
+
     function createMessageElement(message) {
         const row = document.createElement('div');
         row.className = `chat-widget__message-row chat-widget__message-row--${message.role}`;
@@ -158,10 +165,7 @@
         content.className = message.role === 'assistant'
             ? 'chat-widget__markdown'
             : 'chat-widget__plain-text';
-        content.innerHTML = message.role === 'assistant'
-            ? formatMarkdownContent(message.content)
-            : formatContent(message.content);
-        setExternalLinkBehavior(content);
+        renderMessageContent(content, message.role, message.content);
         bubble.appendChild(content);
 
         const time = document.createElement('span');
@@ -171,6 +175,17 @@
         row.appendChild(bubble);
 
         return row;
+    }
+
+    function updateMessageElement(row, message) {
+        const content = row.querySelector('.chat-widget__markdown, .chat-widget__plain-text');
+        if (content) {
+            renderMessageContent(content, message.role, message.content);
+        }
+        if (message.timestamp) {
+            const time = row.querySelector('.chat-widget__time');
+            if (time) time.textContent = formatTime(message.timestamp);
+        }
     }
 
     function createTypingElement() {
@@ -203,18 +218,24 @@
             const events = buffer.split('\n\n');
             buffer = events.pop();
 
+            let dirty = false;
             for (const raw of events) {
                 if (!raw.startsWith('data: ')) continue;
                 const event = JSON.parse(raw.slice(6));
                 if (event.type === 'done') return event;
                 if (event.type === 'error') throw new Error('Reply failed');
                 if (event.type === 'status') {
+                    if (dirty) {
+                        onText(text);
+                        dirty = false;
+                    }
                     onStatus(event.text);
                 } else {
                     text = event.type === 'replace' ? event.text : text + event.text;
-                    onText(text);
+                    dirty = true;
                 }
             }
+            if (dirty) onText(text);
         }
     }
 
@@ -256,6 +277,10 @@
         let chatConfigPromise = null;
         const mobileSheetQuery = window.matchMedia('(max-width: 767px)');
         const initialInputPlaceholder = input.getAttribute('placeholder') || '';
+
+        const isNearBottom = () => (
+            messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight <= 48
+        );
 
         const scrollToBottom = () => {
             messagesEl.scrollTop = messagesEl.scrollHeight;
@@ -299,7 +324,7 @@
 
             markdownLibrariesPromise = loadMarkdownLibraries().then(() => {
                 markdownLibrariesLoaded = true;
-                if (messages.length) {
+                if (messages.length && !isSending) {
                     renderMessages();
                 }
             }).catch(() => {
@@ -445,21 +470,37 @@
             scrollToBottom();
 
             let streamedEl = null;
+            let lastStreamedText = '';
             const showPartialReply = (text) => {
                 if (activeConversationVersion !== conversationVersion) return;
-                const nextEl = text ? createMessageElement({ role: 'assistant', content: text }) : null;
-                // Only the first piece slides in; later ones would flicker.
-                if (nextEl && streamedEl) nextEl.style.animation = 'none';
-                if (streamedEl) streamedEl.remove();
-                if (nextEl) messagesEl.appendChild(nextEl);
-                streamedEl = nextEl;
-                typingEl.hidden = Boolean(nextEl);
-                scrollToBottom();
+                const shouldFollow = isNearBottom();
+                if (!text) {
+                    if (streamedEl) streamedEl.hidden = true;
+                    typingEl.hidden = false;
+                    if (shouldFollow) scrollToBottom();
+                    return;
+                }
+
+                typingEl.hidden = true;
+                if (!streamedEl) {
+                    streamedEl = createMessageElement({ role: 'assistant', content: text });
+                    messagesEl.appendChild(streamedEl);
+                } else {
+                    streamedEl.hidden = false;
+                    if (text !== lastStreamedText) {
+                        updateMessageElement(streamedEl, { role: 'assistant', content: text });
+                    }
+                }
+                lastStreamedText = text;
+                if (shouldFollow) scrollToBottom();
             };
             const showStatus = (text) => {
+                if (activeConversationVersion !== conversationVersion) return;
+                const shouldFollow = isNearBottom();
                 const statusEl = typingEl.querySelector('.chat-widget__typing-status');
                 statusEl.textContent = text;
                 statusEl.hidden = false;
+                if (shouldFollow) scrollToBottom();
             };
 
             try {
@@ -494,14 +535,38 @@
                     sessionId = data.session_id;
                 }
 
-                const wasStreamed = Boolean(streamedEl);
-                showPartialReply('');
-                appendMessage('assistant', data.response || 'I received that, but I could not generate a response.');
-                if (wasStreamed) messagesEl.lastElementChild.style.animation = 'none';
+                const finalText = data.response || 'I received that, but I could not generate a response.';
+                if (streamedEl) {
+                    const shouldFollow = isNearBottom();
+                    const finalMessage = {
+                        role: 'assistant',
+                        content: finalText,
+                        timestamp: new Date().toISOString(),
+                    };
+                    messages.push(finalMessage);
+                    updateQuickActions();
+                    streamedEl.hidden = false;
+                    if (finalText !== lastStreamedText || !markdownLibrariesLoaded) {
+                        updateMessageElement(streamedEl, finalMessage);
+                    } else {
+                        const timeEl = streamedEl.querySelector('.chat-widget__time');
+                        if (timeEl) timeEl.textContent = formatTime(finalMessage.timestamp);
+                    }
+                    streamedEl = null;
+                    if (!markdownLibrariesLoaded) {
+                        ensureMarkdownLibraries();
+                    }
+                    if (shouldFollow) scrollToBottom();
+                } else {
+                    appendMessage('assistant', finalText);
+                }
             } catch (error) {
                 if (error.name === 'AbortError' || activeConversationVersion !== conversationVersion) return;
 
-                showPartialReply('');
+                if (streamedEl) {
+                    streamedEl.remove();
+                    streamedEl = null;
+                }
                 appendMessage(
                     'assistant',
                     `I could not reach the assistant right now. You can still open the full chat here: ${FULL_CHAT_URL}`
