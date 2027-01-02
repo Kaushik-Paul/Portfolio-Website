@@ -198,7 +198,14 @@
         const form = root.querySelector('#chat-widget-form');
         const input = root.querySelector('#chat-widget-input');
         const sendButton = root.querySelector('#chat-widget-send');
+        const actions = root.querySelector('#chat-widget-actions');
+        const quickActions = root.querySelector('#chat-widget-quick-actions');
+        if (actions && quickActions) {
+            // Same actions above the input, for when the intro has scrolled away.
+            quickActions.append(...Array.from(actions.children, action => action.cloneNode(true)));
+        }
         const chips = Array.from(root.querySelectorAll('.chat-widget__chip'));
+        const drafts = chips.map(chip => chip.dataset.draft).filter(Boolean);
 
         if (!widget || !panel || !fab || !messagesEl || !form || !input || !sendButton) return;
 
@@ -241,12 +248,17 @@
             panel.style.setProperty('--chat-mobile-sheet-height', `${Math.round(nextHeight)}px`);
         };
 
+        const updateQuickActions = () => {
+            if (quickActions) quickActions.hidden = messages.length === 0;
+        };
+
         const renderMessages = () => {
+            updateQuickActions();
             Array.from(messagesEl.querySelectorAll('.chat-widget__message-row')).forEach(node => node.remove());
             messages.forEach(message => {
                 messagesEl.appendChild(createMessageElement(message));
             });
-            scrollToBottom();
+            if (messages.length) scrollToBottom();
         };
 
         const ensureMarkdownLibraries = () => {
@@ -347,7 +359,7 @@
                 if (!mobileSheetQuery.matches) {
                     setTimeout(() => input.focus(), 120);
                 }
-                scrollToBottom();
+                if (messages.length) scrollToBottom();
             }
         };
 
@@ -363,6 +375,7 @@
                 timestamp: new Date().toISOString(),
             };
             messages.push(message);
+            updateQuickActions();
             messagesEl.appendChild(createMessageElement(message));
             if (role === 'assistant' && !markdownLibrariesLoaded) {
                 ensureMarkdownLibraries();
@@ -371,7 +384,19 @@
             return message;
         };
 
-        const sendMessage = async (content) => {
+        const startDraft = (draft) => {
+            if (isSending) return;
+            // Keep anything already typed, such as a job description pasted first.
+            const isUntouchedDraft = drafts.some(text => text.trim() === input.value.trim());
+            const typed = isUntouchedDraft ? '' : input.value;
+            input.value = typed.startsWith(draft) ? typed : draft + typed;
+            autosizeInput(input);
+            updateComposerState();
+            input.focus();
+            input.setSelectionRange(input.value.length, input.value.length);
+        };
+
+        const sendMessage = async (content, { keepInput = false } = {}) => {
             const messageText = String(content || '').trim();
             if (!messageText || isSending || isWarmupBlocking()) return;
 
@@ -379,7 +404,7 @@
             const controller = new AbortController();
             requestController = controller;
             appendMessage('user', messageText);
-            input.value = '';
+            if (!keepInput) input.value = '';
             autosizeInput(input);
             setSending(true);
 
@@ -477,7 +502,7 @@
         });
 
         input.addEventListener('keydown', (event) => {
-            if (event.key === 'Enter' && !event.shiftKey) {
+            if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
                 event.preventDefault();
                 sendMessage(input.value);
             }
@@ -486,7 +511,11 @@
         chips.forEach(chip => {
             chip.addEventListener('click', () => {
                 setOpen(true);
-                sendMessage(chip.dataset.prompt || chip.textContent);
+                if (chip.dataset.draft) {
+                    startDraft(chip.dataset.draft);
+                    return;
+                }
+                sendMessage(chip.dataset.prompt || chip.textContent, { keepInput: true });
             });
         });
 

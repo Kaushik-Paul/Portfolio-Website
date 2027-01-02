@@ -46,8 +46,7 @@
                     <i class="fas fa-hand-sparkles"></i>
                 </div>
                 <p class="chat-widget__intro-title">Hi! I'm Kaushik's AI Assistant.</p>
-                <p>I can help you learn about Kaushik's experience, projects, skills, resume, and how to get in touch.
-                </p>
+                <p>Ask about Kaushik's experience and skills, or pick something I can do for you.</p>
             </div>
 
             <p class="chat-widget__chips-label">Try asking</p>
@@ -60,21 +59,44 @@
                     <i class="fas fa-list" aria-hidden="true"></i>
                     Skills summary
                 </button>
-                <button class="chat-widget__chip" type="button" data-prompt="What are Kaushik's top projects?">
-                    <i class="fas fa-star" aria-hidden="true"></i>
-                    Top projects
-                </button>
                 <button class="chat-widget__chip" type="button" data-prompt="How can I contact Kaushik?">
                     <i class="fas fa-envelope" aria-hidden="true"></i>
                     Contact info
                 </button>
             </div>
+
+            <!-- data-draft fills the input for the visitor to finish; data-prompt is sent right away. -->
+            <p class="chat-widget__chips-label">I can also</p>
+            <div class="chat-widget__chips" id="chat-widget-actions" aria-label="Things the assistant can do">
+                <button class="chat-widget__chip" type="button" data-draft="Please email me Kaushik's resume at ">
+                    <i class="fas fa-file-lines" aria-hidden="true"></i>
+                    Email the resume
+                </button>
+                <button class="chat-widget__chip" type="button" data-draft="How well does Kaushik fit this role?&#10;&#10;">
+                    <i class="fas fa-briefcase" aria-hidden="true"></i>
+                    Check job fit
+                </button>
+                <button class="chat-widget__chip" type="button" data-prompt="Show me Kaushik's live projects.">
+                    <i class="fas fa-star" aria-hidden="true"></i>
+                    Show live projects
+                </button>
+                <button class="chat-widget__chip" type="button" data-prompt="I'd like to set up a call with Kaushik.">
+                    <i class="fas fa-calendar-days" aria-hidden="true"></i>
+                    Set up a call
+                </button>
+                <button class="chat-widget__chip" type="button" data-draft="Please pass this message on to Kaushik: ">
+                    <i class="fas fa-message" aria-hidden="true"></i>
+                    Pass on a message
+                </button>
+            </div>
         </div>
 
         <form class="chat-widget__composer" id="chat-widget-form">
+            <div class="chat-widget__quick-actions" id="chat-widget-quick-actions" aria-label="Things the assistant can do"
+                hidden></div>
             <label class="chat-widget__input-label" for="chat-widget-input">Message Kaushik AI Assistant</label>
             <div class="chat-widget__input-shell">
-                <textarea id="chat-widget-input" rows="1" maxlength="1200"
+                <textarea id="chat-widget-input" rows="1" maxlength="12000"
                     placeholder="Ask me anything about Kaushik…"></textarea>
                 <button class="chat-widget__send" id="chat-widget-send" type="submit" aria-label="Send message">
                     <i class="fas fa-paper-plane" aria-hidden="true"></i>

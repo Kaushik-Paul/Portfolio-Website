@@ -401,6 +401,35 @@
     transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 
+.chat-widget__quick-actions {
+    display: flex;
+    gap: 0.4rem;
+    margin-bottom: 0.55rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.chat-widget__quick-actions::-webkit-scrollbar {
+    display: none;
+}
+
+.chat-widget__quick-actions[hidden] {
+    display: none;
+}
+
+.chat-widget__quick-actions .chat-widget__chip {
+    flex-shrink: 0;
+    min-height: 1.9rem;
+    padding: 0.3rem 0.7rem;
+    font-size: 0.72rem;
+    white-space: nowrap;
+}
+
+/* Outranks the button reset above, which would force 1rem text. */
+.chat-widget .chat-widget__chips .chat-widget__chip {
+    font-size: 0.8rem;
+}
+
 .chat-widget__chip i {
     color: var(--chat-accent);
     font-size: 0.85em;
@@ -679,6 +708,7 @@
 
 /* ----- Composer ----- */
 .chat-widget__composer {
+    min-width: 0;
     padding: 0.75rem 0.85rem 0.65rem;
     border-top: 1px solid var(--chat-border);
     background: var(--chat-panel);
@@ -936,8 +966,8 @@
         padding: 0.9rem;
     }
 
-    .chat-widget__chip {
-        min-height: 2.6rem;
+    .chat-widget__chips .chat-widget__chip {
+        min-height: 2.3rem;
         font-size: 0.8rem;
     }
 
@@ -967,6 +997,13 @@
 
     .chat-widget__header-actions {
         gap: 0;
+    }
+}
+
+/* Short screens: make room for the action chips. */
+@media screen and (max-height: 820px) {
+    .chat-widget__intro-icon {
+        display: none;
     }
 }
 
