@@ -17,6 +17,7 @@ Check out the live website: [https://www.kaushikpaul.co.in/](https://www.kaushik
 - **Modern UI/UX**: Clean, professional design with smooth animations
 - **Interactive Elements**: Engaging user interactions and hover effects
 - **AI Chatbot**: Bottom-right assistant widget for asking about experience, projects, skills, resume, and contact details
+- **Chat Actions**: One-tap resume email, job fit check, live projects, call request, and message to me
 - **Responsive Chat Experience**: Desktop floating chat panel and mobile draggable bottom sheet with light/dark theme support
 - **Markdown Chat Responses**: Assistant responses support markdown, tables, lists, links, and scrollable code blocks
 - **Full-Screen Chat Link**: Quick access to the dedicated chat app at [https://www.ai-chat.pp.ua/](https://www.ai-chat.pp.ua/)
@@ -107,6 +108,8 @@ Update the CSS variables in `main/style.css` to change the color scheme:
 3. Add any necessary JavaScript functionality in `app.js`
 
 ### Chatbot Files
+After changing the widget's CSS or JavaScript, bump the `?v=` value on both files in `main/index.html` so browsers skip their cached copy.
+
 The chatbot is intentionally isolated from the main page files:
 - `main/chatbot/chat-widget.html`: Widget markup
 - `main/chatbot/chat-widget.css`: Chat-specific layout, themes, markdown, and responsive styles
