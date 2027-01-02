@@ -181,9 +181,41 @@
             '<div class="chat-widget__mini-avatar"><i class="fas fa-robot" aria-hidden="true"></i></div>',
             '<div class="chat-widget__bubble"><div class="chat-widget__typing" aria-label="Assistant typing">',
             '<span></span><span></span><span></span>',
-            '</div></div>',
+            '</div><p class="chat-widget__typing-status" hidden></p></div>',
         ].join('');
         return row;
+    }
+
+    // Reads the chat events. onText gets the whole reply so far; the returned reply is the final one.
+    async function readChatReply(response, { onText, onStatus }) {
+        const contentType = response.headers.get('content-type') || '';
+        if (!response.body || !contentType.includes('text/event-stream')) return response.json();
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let text = '';
+
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) throw new Error('Reply ended early');
+            buffer += decoder.decode(value, { stream: true });
+            const events = buffer.split('\n\n');
+            buffer = events.pop();
+
+            for (const raw of events) {
+                if (!raw.startsWith('data: ')) continue;
+                const event = JSON.parse(raw.slice(6));
+                if (event.type === 'done') return event;
+                if (event.type === 'error') throw new Error('Reply failed');
+                if (event.type === 'status') {
+                    onStatus(event.text);
+                } else {
+                    text = event.type === 'replace' ? event.text : text + event.text;
+                    onText(text);
+                }
+            }
+        }
     }
 
     function initChatWidget(root) {
@@ -412,6 +444,24 @@
             messagesEl.appendChild(typingEl);
             scrollToBottom();
 
+            let streamedEl = null;
+            const showPartialReply = (text) => {
+                if (activeConversationVersion !== conversationVersion) return;
+                const nextEl = text ? createMessageElement({ role: 'assistant', content: text }) : null;
+                // Only the first piece slides in; later ones would flicker.
+                if (nextEl && streamedEl) nextEl.style.animation = 'none';
+                if (streamedEl) streamedEl.remove();
+                if (nextEl) messagesEl.appendChild(nextEl);
+                streamedEl = nextEl;
+                typingEl.hidden = Boolean(nextEl);
+                scrollToBottom();
+            };
+            const showStatus = (text) => {
+                const statusEl = typingEl.querySelector('.chat-widget__typing-status');
+                statusEl.textContent = text;
+                statusEl.hidden = false;
+            };
+
             try {
                 await ensureChatConfig();
 
@@ -429,6 +479,7 @@
                     body: JSON.stringify({
                         message: messageText,
                         session_id: sessionId || undefined,
+                        stream: true,
                     }),
                 });
 
@@ -436,23 +487,28 @@
                     throw new Error(`Chat request failed with status ${response.status}`);
                 }
 
-                const data = await response.json();
+                const data = await readChatReply(response, { onText: showPartialReply, onStatus: showStatus });
                 if (activeConversationVersion !== conversationVersion) return;
 
                 if (data.session_id) {
                     sessionId = data.session_id;
                 }
 
+                const wasStreamed = Boolean(streamedEl);
+                showPartialReply('');
                 appendMessage('assistant', data.response || 'I received that, but I could not generate a response.');
+                if (wasStreamed) messagesEl.lastElementChild.style.animation = 'none';
             } catch (error) {
                 if (error.name === 'AbortError' || activeConversationVersion !== conversationVersion) return;
 
+                showPartialReply('');
                 appendMessage(
                     'assistant',
                     `I could not reach the assistant right now. You can still open the full chat here: ${FULL_CHAT_URL}`
                 );
             } finally {
                 typingEl.remove();
+                if (streamedEl) streamedEl.remove();
                 if (requestController === controller) {
                     requestController = null;
                 }

@@ -18,6 +18,7 @@ Check out the live website: [https://www.kaushikpaul.co.in/](https://www.kaushik
 - **Interactive Elements**: Engaging user interactions and hover effects
 - **AI Chatbot**: Bottom-right assistant widget for asking about experience, projects, skills, resume, and contact details
 - **Chat Actions**: One-tap resume email, job fit check, live projects, call request, and message to me
+- **Streamed Replies**: Answers appear sentence by sentence, with a status line while the assistant uses a tool
 - **Responsive Chat Experience**: Desktop floating chat panel and mobile draggable bottom sheet with light/dark theme support
 - **Markdown Chat Responses**: Assistant responses support markdown, tables, lists, links, and scrollable code blocks
 - **Full-Screen Chat Link**: Quick access to the dedicated chat app at [https://www.ai-chat.pp.ua/](https://www.ai-chat.pp.ua/)

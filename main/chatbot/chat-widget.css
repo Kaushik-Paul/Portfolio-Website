@@ -682,6 +682,17 @@
     text-align: right;
 }
 
+.chat-widget__message-row[hidden],
+.chat-widget__typing-status[hidden] {
+    display: none;
+}
+
+.chat-widget__typing-status {
+    margin-top: 0.35rem;
+    color: var(--chat-muted);
+    font-size: 0.78rem;
+}
+
 .chat-widget__typing {
     display: inline-flex;
     gap: 0.32rem;
